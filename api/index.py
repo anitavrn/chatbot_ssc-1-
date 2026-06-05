@@ -11,22 +11,22 @@ from groq import Groq
 load_dotenv()
 
 app = Flask(__name__)
-# Enable CORS for frontend requests
+
 CORS(app)
 
-# Initialize Groq client
+
 api_key = os.getenv("GROQ_API_KEY")
 if not api_key:
     print("[WARNING] GROQ_API_KEY tidak ditemukan di environment/file .env!")
 client = Groq(api_key=api_key)
 
-# Configuration
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PDF_FOLDER = os.path.join(BASE_DIR, "data")
 CHUNK_SIZE = 1000
 OVERLAP = 200
 
-# Global state for document indexing
+
 documents = []
 tfidf_matrix = None
 vectorizer = None
@@ -89,7 +89,7 @@ def init_index():
     print("[INFO] Indeks TF-IDF berhasil dibangun.")
     return True
 
-# Initialize indexing on startup
+
 index_success = init_index()
 
 def search_docs(query, k=5):
@@ -98,7 +98,7 @@ def search_docs(query, k=5):
         
     query_lower = query.lower()
     
-    # keyword booster (same as extract_knowledge.py)
+
     if any(word in query_lower for word in ["sidang", "ta", "tugas akhir", "yudisium", "revisi", "wisuda"]):
         query_lower += " persyaratan pendaftaran sidang tugas akhir timeline yudisium"
         
@@ -114,7 +114,7 @@ def search_docs(query, k=5):
             
     return results
 
-@app.route("/chat", methods=["POST"])
+@app.route("/api/chat", methods=["POST"])
 def chat():
     if not api_key:
         return jsonify({
@@ -130,7 +130,7 @@ def chat():
         
     print(f"[CHAT] Menerima pertanyaan: '{user_message}'")
     
-    # Retrieve relevant documents
+
     docs = search_docs(user_message, k=6)
     
     if not docs:
@@ -139,7 +139,6 @@ def chat():
             "sources": []
         })
         
-    # Build prompt context
     context = "\n\n".join([doc["content"] for doc in docs])
     
     prompt = f"""
@@ -172,7 +171,7 @@ Pertanyaan:
         
         answer = response.choices[0].message.content
         
-        # Check if the answer indicates that the information was not found
+      
         answer_lower = answer.lower()
         if "tidak menemukan" in answer_lower or "tidak ada di dokumen" in answer_lower or "tidak ada dalam dokumen" in answer_lower:
             return jsonify({
@@ -180,7 +179,7 @@ Pertanyaan:
                 "sources": []
             })
             
-        # Compile unique sources
+
         used_sources = []
         seen = set()
         for doc in docs:
@@ -190,7 +189,7 @@ Pertanyaan:
                 used_sources.append({
                     "file": doc["source"],
                     "page": doc["page"],
-                    "url": f"http://127.0.0.1:5000/data/{doc['source']}#page={doc['page']}"
+                    "url": f"{request.host_url}api/data/{doc['source']}#page={doc['page']}"
                 })
                 
         return jsonify({
@@ -205,14 +204,14 @@ Pertanyaan:
             "sources": []
         }), 500
 
-@app.route("/data/<path:filename>", methods=["GET"])
+@app.route("/api/data/<path:filename>", methods=["GET"])
 def serve_pdf(filename):
     try:
         return send_from_directory(PDF_FOLDER, filename)
     except Exception as e:
         return jsonify({"error": f"File tidak ditemukan: {str(e)}"}), 404
 
-@app.route("/documents", methods=["GET"])
+@app.route("/api/documents", methods=["GET"])
 def get_documents():
     if not index_success:
         return jsonify({
@@ -221,7 +220,7 @@ def get_documents():
             "files": []
         })
         
-    # Get unique filenames from documents state
+   
     files = list(set([doc["source"] for doc in documents]))
     return jsonify({
         "status": "success",

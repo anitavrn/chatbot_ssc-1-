@@ -5,6 +5,10 @@ import {
 } from "lucide-react";
 import "./App.css";
 
+const API_BASE = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
+  ? "http://127.0.0.1:5000/api"
+  : "/api";
+
 export default function App() {
   const [messages, setMessages] = useState([
     {
@@ -47,7 +51,7 @@ export default function App() {
   useEffect(() => {
     const checkBackend = async () => {
       try {
-        const res = await fetch("http://127.0.0.1:5000/documents");
+        const res = await fetch(`${API_BASE}/documents`);
         if (res.ok) {
           const data = await res.json();
           setDocuments(data.files || []);
@@ -103,7 +107,7 @@ export default function App() {
     ]);
 
     try {
-      const response = await fetch("http://127.0.0.1:5000/chat", {
+      const response = await fetch(`${API_BASE}/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: userText }),
@@ -129,7 +133,7 @@ export default function App() {
         ...prev,
         {
           role: "bot",
-          text: "Gagal menghubungkan ke backend. Silakan pastikan server Flask Anda berjalan di http://127.0.0.1:5000 dengan menjalankan perintah 'python app.py' di folder backend.",
+          text: `Gagal menghubungkan ke backend. Silakan pastikan server Flask Anda berjalan dengan menjalankan perintah 'python api/index.py' di folder root.`,
           sources: [],
         },
       ]);
